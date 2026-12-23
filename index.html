@@ -1,0 +1,624 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Candy Blast 5.0</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;padding:12px 0 28px;
+ font-family:Arial,sans-serif;color:white;
+ background:radial-gradient(ellipse at 50% 10%,#ffb8df,#ae60d4 43%,#512b91 78%,#241345);
+ display:flex;justify-content:center;overflow-x:hidden
+}
+.app{width:100%;max-width:460px;padding:8px 12px}
+.logo{
+ text-align:center;font-size:clamp(27px,8vw,38px);
+ font-weight:1000;letter-spacing:1px;color:#fff8a9;
+ text-shadow:0 4px 0 #d84e9a,0 7px 18px #40104d
+}
+.subtitle{text-align:center;font-size:10px;letter-spacing:3px;margin:5px 0 16px;color:#ffe4f7}
+.topbuttons{display:flex;justify-content:center;gap:8px;margin-bottom:12px}
+.smallbtn{
+ flex:0 1 auto;padding:9px 14px;border-radius:12px;
+ background:#ffffff28;color:white;border:1px solid #ffffff55;
+ box-shadow:none;font-size:12px
+}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{
+ text-align:center;padding:11px 3px;border-radius:16px;
+ background:linear-gradient(145deg,#ffffff45,#ffffff13);
+ border:1px solid #ffffff66;box-shadow:0 5px 15px #37105c44
+}
+.stat small{display:block;font-size:10px;color:#ffe0f5;margin-bottom:5px}
+.stat strong{font-size:21px}
+.goal{
+ margin:12px 0 8px;padding:12px;border-radius:15px;
+ background:#642b8a99;border:1px solid #ffffff44;
+ display:flex;justify-content:space-between;gap:5px;
+ font-size:13px;font-weight:bold
+}
+.progress{height:8px;background:#4a246a;border-radius:20px;overflow:hidden}
+#bar{height:100%;width:0;background:linear-gradient(90deg,#ffdb65,#ff76bd);transition:.3s}
+.board-wrap{
+ margin-top:12px;padding:8px;border-radius:20px;
+ background:linear-gradient(145deg,#ffe2f7,#bd7be0 55%,#8542bd);
+ box-shadow:0 10px 28px #260d4c88,inset 0 2px 5px #fff
+}
+#board{
+ display:grid;grid-template-columns:repeat(8,1fr);gap:4px;
+ padding:4px;border-radius:14px;background:#6c359c;
+ touch-action:pan-y
+}
+.cell{
+ aspect-ratio:1;min-width:0;display:flex;align-items:center;
+ justify-content:center;border-radius:10px;position:relative;
+ background:linear-gradient(145deg,#ffffff32,#00000012);
+ border:1px solid #ffffff24;font-size:clamp(27px,8.2vw,39px);
+ cursor:pointer;user-select:none;text-shadow:0 3px 4px #0005;
+ filter:drop-shadow(0 3px 2px #40104d55)
+}
+.cell.selected{outline:3px solid #fff9a5;transform:scale(.88);filter:brightness(1.4)}
+.cell.pop{animation:pop .3s ease forwards}
+.cell.stripe{background:linear-gradient(135deg,#fff3a5,#ff9ce1);box-shadow:inset 0 0 12px white,0 0 12px #ffb5ec}
+.cell.rainbow{background:linear-gradient(135deg,#ff6262,#ffdd60,#57f5ad,#6bc8ff,#bd83ff);box-shadow:0 0 15px white,inset 0 0 10px white}
+@keyframes pop{30%{transform:scale(1.35) rotate(12deg);filter:brightness(2)}100%{transform:scale(.05) rotate(40deg);opacity:0}}
+.controls{display:flex;gap:9px;margin-top:15px}
+button{
+ flex:1;border:0;border-radius:14px;padding:14px 8px;
+ color:#74316e;background:linear-gradient(#fff3a8,#ffb5db);
+ font-weight:900;font-size:14px;box-shadow:0 5px 0 #b44c9b
+}
+button:active{transform:translateY(3px)}
+.note{text-align:center;font-size:11px;color:#ffe1fa;margin-top:14px;line-height:1.5}
+#message{text-align:center;font-size:12px;color:#fff5a5;margin-top:12px;min-height:16px}
+.overlay{
+ display:none;position:fixed;inset:0;background:#251044eF;z-index:5;
+ align-items:center;justify-content:center;padding:18px;overflow:auto
+}
+.modal{
+ width:100%;max-width:370px;text-align:center;padding:24px 18px;
+ border-radius:25px;background:linear-gradient(145deg,#a94bc0,#6632a0);
+ border:2px solid #ffc8ed;box-shadow:0 15px 40px #0007
+}
+.modal h2{font-size:25px;color:#fff4a6;margin:8px 0}
+.modal p{color:#ffe7fa;font-size:14px}
+.modal button{width:100%;margin-top:12px}
+#particles{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:4}
+.particle{position:absolute;font-size:23px;animation:fly .7s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--x),var(--y)) rotate(180deg) scale(.2);opacity:0}}
+.mapgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+.mapitem{
+ padding:13px 4px;border-radius:15px;background:#ffffff22;
+ border:1px solid #ffffff55;color:white;font-size:14px;
+ box-shadow:none;min-width:0
+}
+.mapitem.locked{opacity:.45;filter:grayscale(.8)}
+.mapitem strong{display:block;font-size:22px;margin:5px}
+.mapitem small{font-size:10px}
+.stars{font-size:26px;color:#ffe66d;letter-spacing:3px}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="logo">🍬 CANDY BLAST 🍭</div>
+ <div class="subtitle">ŞEKERLERİN BÜYÜLÜ DÜNYASI</div>
+
+ <div class="topbuttons">
+  <button class="smallbtn" id="mapButton">🗺️ BÖLÜMLER</button>
+  <button class="smallbtn" id="musicButton">🎵 MÜZİK AÇIK</button>
+  <button class="smallbtn" id="soundButton">🔊 SES AÇIK</button>
+ </div>
+
+ <div class="stats">
+  <div class="stat"><small>⭐ PUAN</small><strong id="score">0</strong></div>
+  <div class="stat"><small>🎯 HEDEF</small><strong id="target">500</strong></div>
+  <div class="stat"><small>⏳ HAMLE</small><strong id="moves">20</strong></div>
+ </div>
+
+ <div class="goal">
+  <span>🍭 Şekerleri eşleştir!</span>
+  <span id="level">BÖLÜM 1</span>
+ </div>
+ <div class="progress"><div id="bar"></div></div>
+ <div class="board-wrap"><div id="board"></div></div>
+ <div id="message">✨ Aynı şekerlerden 3 tanesini eşleştir!</div>
+
+ <div class="controls">
+  <button id="shuffle">🔀 KARIŞTIR</button>
+  <button id="restart">↻ YENİDEN</button>
+ </div>
+ <div class="note">
+  4 eşleşme: 🍭 Çizgili şeker<br>
+  5 eşleşme: 🌈 Gökkuşağı bombası
+ </div>
+</div>
+
+<div id="particles"></div>
+
+<div class="overlay" id="overlay">
+ <div class="modal">
+  <div style="font-size:55px" id="emoji">🏆</div>
+  <h2 id="resultTitle">BÖLÜM TAMAMLANDI!</h2>
+  <div class="stars" id="resultStars">⭐⭐⭐</div>
+  <p id="resultText"></p>
+  <button id="continue">SONRAKİ BÖLÜM 🍬</button>
+  <button id="backMap" style="background:linear-gradient(#eee,#d9c7ef)">🗺️ BÖLÜM HARİTASI</button>
+</div>
+</div>
+
+<div class="overlay" id="mapOverlay">
+ <div class="modal">
+  <div style="font-size:42px">🗺️</div>
+  <h2>ŞEKER DÜNYASI</h2>
+  <p>Bölümünü seç ve maceraya devam et!</p>
+  <div class="mapgrid" id="mapGrid"></div>
+  <button id="closeMap">OYUNA DÖN</button>
+ </div>
+</div>
+
+<script>
+const boardEl=document.getElementById('board');
+const candies=['🍓','🍋','🍇','🍊','🍬','🍒'];
+const SAVE_KEY='candyBlastFinalSaveV1';
+
+let grid=[],selected=null,score=0,moves=20,level=1,target=500;
+let busy=false,finished=false;
+let unlocked=1,stars={},bestScore=0;
+let soundOn=true,musicOn=false;
+let audio=null,musicTimer=null,musicStep=0;
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const randomCandy=()=>Math.floor(Math.random()*candies.length);
+const key=(r,c)=>r*8+c;
+const pos=i=>({r:Math.floor(i/8),c:i%8});
+
+function loadSave(){
+ try{
+  const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');
+  unlocked=Math.max(1,Number(s.unlocked)||1);
+  stars=s.stars&&typeof s.stars==='object'?s.stars:{};
+  bestScore=Number(s.bestScore)||0;
+  soundOn=s.soundOn!==false;
+  musicOn=s.musicOn===true;
+ }catch(e){}
+ updateAudioButtons();
+}
+
+function save(){
+ try{
+  localStorage.setItem(SAVE_KEY,JSON.stringify({
+   unlocked,stars,bestScore,soundOn,musicOn
+  }));
+ }catch(e){}
+}
+
+function updateAudioButtons(){
+ document.getElementById('soundButton').textContent=soundOn?'🔊 SES AÇIK':'🔇 SES KAPALI';
+ document.getElementById('musicButton').textContent=musicOn?'🎵 MÜZİK AÇIK':'🎵 MÜZİK KAPALI';
+}
+
+function getAudio(){
+ if(!audio){
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(AC)audio=new AC();
+ }
+ if(audio?.state==='suspended')audio.resume();
+ return audio;
+}
+
+function tone(freq,duration=.12,type='sine',volume=.07,delay=0){
+ if(!soundOn)return;
+ const a=getAudio();if(!a)return;
+ const osc=a.createOscillator(),gain=a.createGain();
+ osc.type=type;osc.frequency.value=freq;
+ gain.gain.setValueAtTime(.0001,a.currentTime+delay);
+ gain.gain.exponentialRampToValueAtTime(volume,a.currentTime+delay+.015);
+ gain.gain.exponentialRampToValueAtTime(.0001,a.currentTime+delay+duration);
+ osc.connect(gain);gain.connect(a.destination);
+ osc.start(a.currentTime+delay);
+ osc.stop(a.currentTime+delay+duration+.03);
+}
+
+function playMatch(){
+ [440,550,660].forEach((f,i)=>tone(f,.12,'sine',.045,i*.045));
+}
+function playWin(){
+ [523,659,784,1046].forEach((f,i)=>tone(f,.25,'triangle',.06,i*.13));
+}
+function playBomb(){
+ [220,330,440,660,880].forEach((f,i)=>tone(f,.18,'sine',.07,i*.04));
+}
+
+function stopMusic(){
+ if(musicTimer){clearInterval(musicTimer);musicTimer=null}
+}
+function startMusic(){
+ stopMusic();
+ if(!musicOn)return;
+ const notes=[523,659,784,659,587,698,880,698];
+ musicTimer=setInterval(()=>{
+  if(musicOn&&soundOn)tone(notes[musicStep++%notes.length],.24,'triangle',.018);
+ },330);
+}
+function toggleMusic(){
+ musicOn=!musicOn;
+ if(musicOn){getAudio();startMusic()}
+ else stopMusic();
+ updateAudioButtons();save();
+}
+function toggleSound(){
+ soundOn=!soundOn;
+ updateAudioButtons();save();
+ if(soundOn)getAudio();
+}
+
+function makeCandy(){
+ return {type:randomCandy(),special:null};
+}
+function makeGrid(){
+ grid=Array.from({length:8},()=>Array.from({length:8},makeCandy));
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+  while(
+   (c>=2&&grid[r][c].type===grid[r][c-1].type&&grid[r][c].type===grid[r][c-2].type)||
+   (r>=2&&grid[r][c].type===grid[r-1][c].type&&grid[r][c].type===grid[r-2][c].type)
+  )grid[r][c]=makeCandy();
+ }
+}
+
+function updateUI(){
+ document.getElementById('score').textContent=score;
+ document.getElementById('moves').textContent=moves;
+ document.getElementById('target').textContent=target;
+ document.getElementById('level').textContent='BÖLÜM '+level;
+ document.getElementById('bar').style.width=Math.min(100,score/target*100)+'%';
+}
+
+function render(){
+ boardEl.innerHTML='';
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+  const el=document.createElement('div');
+  el.className='cell';
+  const candy=grid[r][c];
+  if(candy.special?.kind==='rainbow'){
+   el.textContent='🌈';el.classList.add('rainbow');
+  }else if(candy.special?.kind==='stripe'){
+   el.textContent='🍭';el.classList.add('stripe');
+  }else el.textContent=candies[candy.type];
+
+  if(selected?.r===r&&selected?.c===c)el.classList.add('selected');
+  el.addEventListener('click',()=>tap(r,c));
+  boardEl.appendChild(el);
+ }
+ updateUI();
+}
+
+async function renderFalling(oldPositions){
+ render();
+ const cells=[...boardEl.children],animations=[];
+ for(let i=0;i<64;i++){
+  const cell=cells[i],candy=grid[Math.floor(i/8)][i%8];
+  const old=oldPositions.get(candy);
+  if(old){
+   const delta=old.row-Math.floor(i/8);
+   if(delta!==0){
+    cell.style.transform=`translateY(${delta*110}%)`;
+    cell.style.transition='none';
+    animations.push(cell);
+   }
+  }else{
+   cell.style.transform='translateY(-120%)';
+   cell.style.opacity='0';
+   cell.style.transition='none';
+   animations.push(cell);
+  }
+ }
+ await new Promise(requestAnimationFrame);
+ await new Promise(requestAnimationFrame);
+ animations.forEach(cell=>{
+  cell.style.transition='transform .38s cubic-bezier(.2,.8,.3,1),opacity .38s ease';
+  cell.style.transform='translateY(0)';
+  cell.style.opacity='1';
+ });
+ await sleep(410);
+}
+
+function findRuns(){
+ const runs=[];
+ for(let r=0;r<8;r++){
+  let start=0;
+  for(let c=1;c<=8;c++){
+   if(c<8&&grid[r][c].type===grid[r][start].type)continue;
+   if(c-start>=3)runs.push({
+    cells:Array.from({length:c-start},(_,i)=>key(r,start+i)),
+    length:c-start,orientation:'row'
+   });
+   start=c;
+  }
+ }
+ for(let c=0;c<8;c++){
+  let start=0;
+  for(let r=1;r<=8;r++){
+   if(r<8&&grid[r][c].type===grid[start][c].type)continue;
+   if(r-start>=3)runs.push({
+    cells:Array.from({length:r-start},(_,i)=>key(start+i,c)),
+    length:r-start,orientation:'column'
+   });
+   start=r;
+  }
+ }
+ return runs;
+}
+
+function findMatches(){
+ const runs=findRuns(),set=new Set();
+ runs.forEach(run=>run.cells.forEach(i=>set.add(i)));
+ return {cells:[...set],runs};
+}
+
+function adjacent(a,b){
+ return Math.abs(a.r-b.r)+Math.abs(a.c-b.c)===1;
+}
+
+function particleBurst(r,c){
+ const rect=boardEl.getBoundingClientRect();
+ const x=rect.left+(c+.5)*rect.width/8;
+ const y=rect.top+(r+.5)*rect.height/8;
+ const layer=document.getElementById('particles');
+ for(let i=0;i<5;i++){
+  const p=document.createElement('div');
+  p.className='particle';
+  p.textContent=['✨','⭐','💖','🍬','💫'][i];
+  p.style.left=x+'px';p.style.top=y+'px';
+  p.style.setProperty('--x',(Math.random()*100-50)+'px');
+  p.style.setProperty('--y',(Math.random()*-100-15)+'px');
+  layer.appendChild(p);
+  setTimeout(()=>p.remove(),750);
+ }
+}
+
+function activateSpecial(set,i){
+ const {r,c}=pos(i),candy=grid[r][c];
+ if(!candy?.special)return;
+ if(candy.special.kind==='rainbow'){
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++)
+   if(grid[y][x]?.type===candy.type)set.add(key(y,x));
+ }else if(candy.special.orientation==='row'){
+  for(let x=0;x<8;x++)set.add(key(r,x));
+ }else{
+  for(let y=0;y<8;y++)set.add(key(y,c));
+ }
+}
+
+async function clearMatches(cells,creation=null){
+ const set=new Set(cells);
+ let changed=true;
+ while(changed){
+  changed=false;
+  for(const i of [...set]){
+   const {r,c}=pos(i);
+   if(grid[r][c]?.special){
+    const before=set.size;
+    activateSpecial(set,i);
+    if(set.size>before)changed=true;
+   }
+  }
+ }
+
+ const oldPositions=new Map();
+ grid.forEach((row,r)=>row.forEach((candy,c)=>{
+  if(candy)oldPositions.set(candy,{row:r});
+ }));
+
+ const elements=[...boardEl.children];
+ set.forEach(i=>{
+  const {r,c}=pos(i);
+  particleBurst(r,c);
+  if(creation?.index!==i)elements[i]?.classList.add('pop');
+ });
+
+ playMatch();
+ await sleep(300);
+ let cleared=0;
+
+ set.forEach(i=>{
+  if(creation?.index===i)return;
+  const {r,c}=pos(i);
+  if(grid[r][c]){grid[r][c]=null;cleared++}
+ });
+
+ if(creation){
+  const {r,c}=pos(creation.index);
+  grid[r][c].special={
+   kind:creation.kind,
+   orientation:creation.orientation
+  };
+ }
+
+ score+=cleared*20+(cleared>=4?50:0);
+
+ for(let c=0;c<8;c++){
+  const column=[];
+  for(let r=7;r>=0;r--)if(grid[r][c])column.push(grid[r][c]);
+  while(column.length<8)column.push(makeCandy());
+  for(let r=7;r>=0;r--)grid[r][c]=column[7-r];
+ }
+
+ await renderFalling(oldPositions);
+}
+
+async function resolve(cells,runs,anchor){
+ let first=true,chain=0;
+ while(cells.length&&chain<20){
+  chain++;
+  let creation=null;
+  if(first&&runs.length){
+   const best=[...runs].sort((a,b)=>b.length-a.length)[0];
+   if(best.length>=4){
+    const index=best.cells.includes(key(anchor.r,anchor.c))
+     ?key(anchor.r,anchor.c)
+     :best.cells[Math.floor(best.cells.length/2)];
+    creation={
+     index,
+     kind:best.length>=5?'rainbow':'stripe',
+     orientation:best.orientation
+    };
+   }
+  }
+  await clearMatches(cells,creation);
+  first=false;
+  const next=findMatches();
+  cells=next.cells;runs=next.runs;
+ }
+}
+
+async function activateDirect(r,c){
+ const candy=grid[r][c];
+ if(!candy.special)return;
+ const set=new Set([key(r,c)]);
+ if(candy.special.kind==='rainbow'){
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++)
+   if(grid[y][x]?.type===candy.type)set.add(key(y,x));
+  document.getElementById('message').textContent='🌈 GÖKKUŞAĞI PATLAMASI!';
+ }else{
+  if(candy.special.orientation==='row'){
+   for(let x=0;x<8;x++)set.add(key(r,x));
+  }else{
+   for(let y=0;y<8;y++)set.add(key(y,c));
+  }
+  document.getElementById('message').textContent='🍭 ÇİZGİLİ ŞEKER PATLAMASI!';
+ }
+ playBomb();
+ moves--;
+ await clearMatches([...set]);
+ let next=findMatches();
+ while(next.cells.length){
+  await clearMatches(next.cells);
+  next=findMatches();
+ }
+}
+
+async function tap(r,c){
+ if(busy||finished)return;
+ getAudio();
+
+ if(!selected){
+  if(grid[r][c].special){
+   busy=true;
+   await activateDirect(r,c);
+   render();busy=false;checkEnd();return;
+  }
+  selected={r,c};render();return;
+ }
+
+ if(selected.r===r&&selected.c===c){
+  selected=null;render();return;
+ }
+
+ const a=selected,b={r,c};
+ if(!adjacent(a,b)){selected=b;render();return}
+
+ selected=null;busy=true;
+ [grid[a.r][a.c],grid[b.r][b.c]]=[grid[b.r][b.c],grid[a.r][a.c]];
+ render();await sleep(120);
+ const result=findMatches();
+
+ if(!result.cells.length){
+  [grid[a.r][a.c],grid[b.r][b.c]]=[grid[b.r][b.c],grid[a.r][a.c]];
+  render();busy=false;return;
+ }
+
+ moves--;
+ document.getElementById('message').textContent='✨ HARİKA EŞLEŞME!';
+ await resolve(result.cells,result.runs,b);
+ render();busy=false;checkEnd();
+}
+
+function checkEnd(){
+ if(score>=target){
+  finished=true;
+  finishLevel();
+ }else if(moves<=0){
+  finished=true;
+  showResult(false,0);
+ }
+}
+
+function finishLevel(){
+ const remaining=moves;
+ const earned=remaining>=10?3:remaining>=5?2:1;
+ stars[level]=Math.max(Number(stars[level]||0),earned);
+ unlocked=Math.max(unlocked,level+1);
+ bestScore=Math.max(bestScore,score);
+ save();
+ playWin();
+ showResult(true,earned);
+}
+
+function showResult(won,earned){
+ document.getElementById('emoji').textContent=won?'🏆':'💗';
+ document.getElementById('resultTitle').textContent=won?'BÖLÜM TAMAMLANDI!':'HAMLELER BİTTİ!';
+ document.getElementById('resultStars').textContent=won?'⭐'.repeat(earned)+'☆'.repeat(3-earned):'☆☆☆';
+ document.getElementById('resultText').textContent=
+  won?'Tebrikler! '+score+' puan kazandın!':'Biraz daha deneyelim!';
+ document.getElementById('continue').style.display=won?'block':'none';
+ document.getElementById('overlay').style.display='flex';
+}
+
+function startLevel(n){
+ level=n;
+ target=500+(level-1)*250;
+ moves=Math.max(15,20-Math.floor((level-1)/3));
+ score=0;selected=null;busy=false;finished=false;
+ makeGrid();render();
+ document.getElementById('message').textContent='✨ Şekerleri eşleştir!';
+ document.getElementById('overlay').style.display='none';
+ document.getElementById('mapOverlay').style.display='none';
+}
+
+function showMap(){
+ const map=document.getElementById('mapGrid');
+ map.innerHTML='';
+ for(let i=1;i<=30;i++){
+  const b=document.createElement('button');
+  b.className='mapitem'+(i>unlocked?' locked':'');
+  const earned=Number(stars[i]||0);
+  b.innerHTML=(i>unlocked?'🔒':'🍬')+
+   '<strong>'+i+'</strong>'+
+   '<small>'+(i>unlocked?'KİLİTLİ':('⭐'.repeat(earned)||'☆ ☆ ☆'))+'</small>';
+  b.disabled=i>unlocked;
+  b.onclick=()=>startLevel(i);
+  map.appendChild(b);
+ }
+ document.getElementById('mapOverlay').style.display='flex';
+}
+
+document.getElementById('continue').onclick=()=>startLevel(level+1);
+document.getElementById('backMap').onclick=()=>{
+ document.getElementById('overlay').style.display='none';
+ showMap();
+};
+document.getElementById('mapButton').onclick=()=>{
+ if(!busy)showMap();
+};
+document.getElementById('closeMap').onclick=()=>{
+ document.getElementById('mapOverlay').style.display='none';
+};
+document.getElementById('restart').onclick=()=>{
+ if(!busy)startLevel(level);
+};
+document.getElementById('shuffle').onclick=()=>{
+ if(busy||finished)return;
+ makeGrid();selected=null;render();
+ document.getElementById('message').textContent='🔀 Şekerler karıştırıldı!';
+};
+document.getElementById('musicButton').onclick=toggleMusic;
+document.getElementById('soundButton').onclick=toggleSound;
+
+loadSave();
+startLevel(1);
+</script>
+</body>
+</html>
