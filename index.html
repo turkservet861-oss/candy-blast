@@ -58,7 +58,7 @@ body{
 #board{
  display:grid;grid-template-columns:repeat(8,1fr);gap:4px;
  padding:4px;border-radius:14px;background:#6c359c;
- touch-action:pan-y
+ touch-action:none
 }
 .cell{
  aspect-ratio:1;min-width:0;display:flex;align-items:center;
@@ -115,7 +115,8 @@ button{cursor:pointer;touch-action:manipulation}
 .splash{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(ellipse at 50% 15%,#ffb8df,#ae60d4 43%,#512b91 78%,#241345);transition:opacity .55s ease,visibility .55s ease}
 .splash.hide{opacity:0;visibility:hidden;pointer-events:none}
 .splash-card{width:min(100%,390px);padding:34px 20px;border:2px solid #ffffff80;border-radius:32px;background:#ffffff18;box-shadow:0 18px 50px #210b4b70,inset 0 2px 10px #ffffff55;backdrop-filter:blur(8px)}
-.splash-logo{font-size:clamp(36px,10vw,52px);font-weight:1000;color:#fff8a9;text-shadow:0 5px 0 #d84e9a,0 9px 20px #40104d;line-height:1.2}
+.splash-logo{display:block;width:min(100%,300px);height:auto;margin:0 auto;filter:drop-shadow(0 9px 18px #260d4c88);border-radius:28px}
+.brand-logo{display:block;width:min(72vw,220px);height:auto;margin:0 auto 8px;border-radius:22px;filter:drop-shadow(0 5px 12px #260d4c66)}
 .splash-candies{font-size:42px;margin:18px 0;animation:bob 1.4s ease-in-out infinite alternate}
 @keyframes bob{to{transform:translateY(-9px) rotate(4deg)}}
 .splash-tag{font-weight:900;letter-spacing:2px;color:#ffe4f7;font-size:12px}
@@ -130,7 +131,7 @@ button{cursor:pointer;touch-action:manipulation}
 <body>
 <div class="splash" id="splash">
  <div class="splash-card">
-  <div class="splash-logo">🍬 CANDY<br>BLAST 🍭</div>
+  <img class="splash-logo" src="logo.png" alt="Candy Blast">
   <div class="splash-candies">🍓 🍋 🍇 🍒</div>
   <div class="splash-tag">ŞEKERLERİN BÜYÜLÜ DÜNYASI</div>
   <button class="splash-start" id="startGame">▶ BAŞLA</button>
@@ -138,7 +139,7 @@ button{cursor:pointer;touch-action:manipulation}
  </div>
 </div>
 <div class="app">
- <div class="logo">🍬 CANDY BLAST 🍭</div>
+ <img class="brand-logo" src="logo.png" alt="Candy Blast">
  <div class="subtitle">ŞEKERLERİN BÜYÜLÜ DÜNYASI</div>
  <div class="install-hint" id="installHint">📲 Candy Blast’ı ana ekranına ekleyebilirsin.<br><button id="installButton">ANA EKRANA EKLE</button></div>
 
@@ -201,6 +202,7 @@ const candies=['🍓','🍋','🍇','🍊','🍬','🍒'];
 const SAVE_KEY='candyBlastFinalSaveV1';
 
 let grid=[],selected=null,score=0,moves=20,level=1,target=500;
+let swipeStart=null,lastSwipeAt=0;
 let busy=false,finished=false;
 let unlocked=1,stars={},bestScore=0;
 let soundOn=true,musicOn=false;
@@ -325,7 +327,8 @@ function render(){
   }else el.textContent=candies[candy.type];
 
   if(selected?.r===r&&selected?.c===c)el.classList.add('selected');
-  el.addEventListener('click',()=>tap(r,c));
+  el.dataset.row=r;el.dataset.col=c;
+  el.addEventListener('click',()=>{if(Date.now()-lastSwipeAt<450)return;tap(r,c)});
   boardEl.appendChild(el);
  }
  updateUI();
@@ -535,6 +538,30 @@ async function activateDirect(r,c){
   next=findMatches();
  }
 }
+
+// Kaydırarak şeker değiştirme: parmağı komşu hücreye sürüklemek yeterli.
+boardEl.addEventListener('pointerdown',e=>{
+ const cell=e.target.closest('.cell');
+ if(!cell||busy||finished)return;
+ swipeStart={r:Number(cell.dataset.row),c:Number(cell.dataset.col),x:e.clientX,y:e.clientY,pointerId:e.pointerId};
+});
+boardEl.addEventListener('pointerup',e=>{
+ if(!swipeStart)return;
+ const start=swipeStart;swipeStart=null;
+ const dx=e.clientX-start.x,dy=e.clientY-start.y;
+ if(Math.hypot(dx,dy)<18)return;
+ const cellW=boardEl.clientWidth/8;
+ let dr=0,dc=0;
+ if(Math.abs(dx)>Math.abs(dy))dc=dx>0?1:-1;else dr=dy>0?1:-1;
+ const nr=start.r+dr,nc=start.c+dc;
+ if(nr<0||nr>7||nc<0||nc>7)return;
+ lastSwipeAt=Date.now();
+ selected=null;render();
+ // Aynı komşu değiştirme kontrolünü mevcut oyun mantığı yürütür.
+ tap(start.r,start.c);
+ setTimeout(()=>tap(nr,nc),0);
+});
+boardEl.addEventListener('pointercancel',()=>{swipeStart=null});
 
 async function tap(r,c){
  if(busy||finished)return;
